@@ -61,6 +61,8 @@ export interface RequestSummary {
   role: string;
   dueDate: string;
   requirementCount: number;
+  /** A PDF or DOCX has been made for this request. */
+  resumeMade: boolean;
 }
 
 export const newResumeInput = z.object({
@@ -74,17 +76,32 @@ export const gapInput = z.discriminatedUnion('choice', [
 ]);
 export type GapChoice = z.infer<typeof gapInput>;
 
+/** An invented example of what could be built for the client. It has no role or responsibilities, because nobody has done it. */
+export const sampleInput = z.object({
+  name: text(200).min(1, 'Name the sample project'),
+  description: text(2000).min(1, 'Describe the sample project'),
+  features: z.array(text(500).min(1)).max(12),
+  technologies: z.array(text(100).min(1)).max(30),
+  /** Requirements it relates to, by their text. */
+  covers: z.array(text(300)).max(60),
+  onResume: z.boolean(),
+});
+export type SampleProject = z.infer<typeof sampleInput>;
+
 const objectIds = z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(60);
 export const resumeInput = z.object({
   title: text(150).min(1, 'Title is required'),
   synopsis: z.array(z.string().max(1000)).max(60),
   projectIds: objectIds.refine((ids) => new Set(ids).size === ids.length, 'A project can appear only once'),
   gaps: z.array(gapInput).max(60).refine((g) => new Set(g.map((x) => x.requirement)).size === g.length, 'Choose one option per requirement').optional(),
+  samples: z.array(sampleInput).max(3).optional(),
   /** Which parts use the AI wording. */
   aiWording: z.object({ synopsis: z.boolean(), projectIds: objectIds }).optional(),
 });
 export type ResumeInput = z.infer<typeof resumeInput>;
-export interface Resume extends Required<ResumeInput> {
+export interface Resume extends Omit<Required<ResumeInput>, 'samples'> {
+  /** Null means they have not been written yet. */
+  samples: SampleProject[] | null;
   tailored: Tailored | null;
   id: string;
   developerId: string;
@@ -105,4 +122,6 @@ export interface ResumeContent extends DeveloperInput {
   projects: ProjectInput[];
   /** Ideas for the client's project. The template says they are not past work. */
   proposals: { requirement: string; text: string }[];
+  /** Invented examples. The template says they are not past work. */
+  samples: Pick<SampleProject, 'name' | 'description' | 'features' | 'technologies'>[];
 }

@@ -6,7 +6,7 @@ import { cleanExtraction, readJdTask } from './aiTasks.ts';
 import { currentUser } from './auth.ts';
 import { HttpError, objectId } from './http.ts';
 import { readJdFile } from './jdFile.ts';
-import { DeveloperModel, ProjectModel, RequestModel } from './models.ts';
+import { DeveloperModel, ExportModel, ProjectModel, RequestModel, ResumeModel } from './models.ts';
 import { STALE, toDeveloper, toProject } from './records.ts';
 
 type RequestDoc = NonNullable<Awaited<ReturnType<typeof findRequest>>>;
@@ -32,7 +32,8 @@ export function requestRoutes(runAi: RunAi): Router {
 
   router.get('/requests', async (_req, res) => {
     const rows = await RequestModel.find().sort({ createdAt: -1 }).select('client role dueDate requirements.id').lean();
-    const out: RequestSummary[] = rows.map((r) => ({ id: String(r._id), client: r.client, role: r.role, dueDate: r.dueDate, requirementCount: r.requirements.length }));
+    const made = new Set((await ResumeModel.distinct('requestId', { _id: { $in: await ExportModel.distinct('resumeId') } })).map(String));
+    const out: RequestSummary[] = rows.map((r) => ({ id: String(r._id), client: r.client, role: r.role, dueDate: r.dueDate, requirementCount: r.requirements.length, resumeMade: made.has(String(r._id)) }));
     res.json(out);
   });
   router.post('/requests', async (req, res) => {

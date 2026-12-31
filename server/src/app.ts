@@ -10,6 +10,7 @@ import { COOKIE, SESSION_MS, allow, checkPassword, currentUser, hashPassword, re
 import { HttpError, objectId, onError } from './http.ts';
 import { DeveloperModel, ProjectModel, UserModel } from './models.ts';
 import { STALE, findDeveloper, findProject, toDeveloper, toProject } from './records.ts';
+import { libraryRoutes } from './libraryRoutes.ts';
 import { questionRoutes } from './questionRoutes.ts';
 import { requestRoutes } from './requestRoutes.ts';
 import { resumeRoutes } from './resumeRoutes.ts';
@@ -83,7 +84,7 @@ export function createApp(config: AppConfig) {
     ]);
     const byId = new Map(counts.map((c) => [String(c._id), c]));
     const rows: DeveloperSummary[] = devs.map((d) => ({
-      id: String(d._id), name: d.name, title: d.title, experience: d.experience,
+      id: String(d._id), name: d.name, title: d.title, experience: d.experience, availability: d.availability ?? null,
       projectCount: byId.get(String(d._id))?.total ?? 0, confirmedCount: byId.get(String(d._id))?.confirmed ?? 0,
     }));
     res.json(rows);
@@ -155,6 +156,7 @@ export function createApp(config: AppConfig) {
 
   const runAi = aiRunner(config.ask ?? null);
   api.use(questionRoutes(runAi, canSee));
+  api.use(libraryRoutes(runAi));
   api.use(allow('admin', 'bde'), requestRoutes(runAi), resumeRoutes(runAi));
   api.use(() => {
     throw new HttpError(404, 'Not found');

@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose';
-import { PROJECT_STATUSES, ROLES } from '@resume/shared';
+import { AVAILABILITY, PROJECT_STATUSES, ROLES } from '@resume/shared';
 
 const str = { type: String, default: '' };
 const need = { type: String, required: true };
@@ -25,6 +25,7 @@ const developerSchema = new Schema(
     certifications: [{ _id: false, name: need, url: str }],
     skills: [{ _id: false, group: need, items: [String] }],
     aiTools: [{ _id: false, name: need, usage: str, level: str }],
+    availability: { type: String, enum: [...AVAILABILITY, null], default: null },
     revision: { type: Number, default: 0 },
   },
   { timestamps: true },
@@ -35,7 +36,7 @@ const projectSchema = new Schema(
     developerId: { type: Schema.Types.ObjectId, ref: 'Developer', required: true, index: true },
     name: need,
     role: need,
-    description: need,
+    description: str,
     responsibilities: [String],
     technologies: [String],
     kind: { type: String, enum: ['client', 'demo'], required: true },
@@ -74,6 +75,8 @@ const resumeSchema = new Schema(
     projectIds: [{ type: Schema.Types.ObjectId, ref: 'Project' }],
     gaps: [{ _id: false, requirement: need, choice: { type: String, enum: ['propose', 'leave_out'], required: true }, text: String }],
     aiWording: { synopsis: { type: Boolean, default: false }, projectIds: [String] },
+    /** Null on a new resume for a client, until the sample projects are written. */
+    samples: { type: Schema.Types.Mixed, default: [] },
     tailored: { type: Schema.Types.Mixed, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     revision: { type: Number, default: 0 },
@@ -97,6 +100,16 @@ const questionSchema = new Schema(
   { timestamps: true },
 );
 questionSchema.index({ developerId: 1, requestId: 1, requirement: 1 }, { unique: true });
+
+const documentSchema = new Schema(
+  {
+    developerId: { type: Schema.Types.ObjectId, ref: 'Developer', required: true, index: true },
+    fileName: need,
+    text: need,
+    uploadedBy: need,
+  },
+  { timestamps: true },
+);
 
 const exportSchema = new Schema(
   {
@@ -127,5 +140,6 @@ const aiRunSchema = new Schema(
 export const RequestModel = model('Request', requestSchema);
 export const ResumeModel = model('Resume', resumeSchema);
 export const QuestionModel = model('Question', questionSchema);
+export const DocumentModel = model('Document', documentSchema);
 export const ExportModel = model('Export', exportSchema);
 export const AiRunModel = model('AiRun', aiRunSchema);

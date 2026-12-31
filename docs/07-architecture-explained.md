@@ -41,11 +41,12 @@ MongoDB, Express, React and Node.js together are what "MERN" means.
 | Record | What is in it |
 |---|---|
 | User | Name, email, scrambled password, and role: BDE, developer or admin |
-| Developer | Title, experience, synopsis, skills, certificates |
+| Developer | Title, experience, synopsis, skills, certificates, and whether they are on the bench or on a project |
+| Document | The text of an uploaded resume or other file about a developer |
 | Project | What it was, what the developer did, technologies, and whether it is confirmed |
 | Request | The client, the JD and its list of requirements |
 | Question | What a BDE asked a developer, and the answer |
-| Resume | Which projects are on it, their order, and the wording chosen |
+| Resume | Which projects are on it, their order, the wording chosen, and its sample projects |
 | Export | An exact copy of every file made |
 | AI run | Which AI model was used, how long it took, and how much text it handled |
 
@@ -57,11 +58,13 @@ Example: a client wants Next.js, AWS and MCP.
 
 The server checks the password and gives the browser a sign-in pass that lasts 12 hours. The pass tells the server who you are, and the server looks up what you may do.
 
-### 2. The developer confirms their projects
+### 2. The knowledge base is filled, and developers confirm their projects
+
+A BDE or admin uploads a developer's resume. AI sorts it into skills, projects and so on, the server drops anything that is not in the document, and a person checks it before saving. The admin marks who is on the bench.
 
 Each project starts as unconfirmed. Only the developer it belongs to can confirm it. If anyone edits it later, the confirmation is removed.
 
-**This is the most important rule in the app: only confirmed projects can go on a resume.**
+**This is the most important rule in the app: only confirmed projects can go on a resume as past work.**
 
 ### 3. The BDE adds the JD
 
@@ -84,11 +87,13 @@ No AI is used here. The code looks for each requirement in every developer's pro
 | It is only in the skills list | No |
 | It is nowhere | No |
 
-Developers with the most must-haves come first. Because this is plain code, the app can always show why someone was ranked where they are.
+Developers with the most must-haves come first. The BDE can choose to see only developers on the bench. Because this is plain code, the app can always show why someone was ranked where they are.
 
 ### 5. The BDE builds the resume
 
 The server selects the confirmed projects and puts the best match first. The BDE can reorder or remove them and sees a live preview.
+
+AI also writes 2 or 3 sample projects that would suit the client. They go in a separate section, and the app always prints that they are ideas and not past projects.
 
 ### 6. Missing requirements are settled
 
@@ -136,7 +141,9 @@ Before either one, the server checks again that every project is still confirmed
 | Step | AI or code? |
 |---|---|
 | Read the JD | AI, then the BDE corrects it |
+| Sort a developer's document into a profile | AI, then code checks it against the document and a person corrects it |
 | Match and rank developers | Code |
+| Write sample projects | AI, then code checks for claims of past work and the BDE edits them |
 | Find gaps | Code |
 | Draft a question and a project idea | AI, then the BDE edits it |
 | Write up a developer's answer | AI, then the developer confirms it |
@@ -148,7 +155,7 @@ AI never saves anything by itself or decides who gets picked. The code check com
 
 ### When AI is slow or down
 
-The app tries a better Gemini model first. If that fails or takes more than 40 seconds, it tries a faster one. If both fail, every step except rewording can be done by hand, and the resume simply keeps its original wording.
+The app tries a better Gemini model first. If that fails or takes more than 40 seconds, it tries a faster one. If both fail, every step except rewording and sample projects can be done by hand, and the resume simply keeps its original wording.
 
 ## How information is protected
 
@@ -156,7 +163,7 @@ The app tries a better Gemini model first. If that fails or takes more than 40 s
 - Developers see only their own profile. Client requests and resumes are open to BDEs and admins only.
 - If two people edit the same thing, the second is asked to reload, so nobody's work is silently overwritten.
 - The developer's name is not sent to AI for rewording, but the project text is. JD text is sent as it is.
-- **The free Gemini service may use what it receives to improve Google's products.** Use made-up data until a paid service is chosen.
+- **The free Gemini service may use what it receives to improve Google's products.** ManekTech has agreed to this for developer resumes. Use made-up client JDs until a paid service is chosen.
 
 ## Why it was built this way
 

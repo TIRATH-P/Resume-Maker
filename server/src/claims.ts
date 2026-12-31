@@ -31,7 +31,7 @@ export function unsupported(text: string, source: string, knownTerms: string[]):
 
 /** A proposal is about the future, so it may not say the work was done before. */
 export function claimsPastWork(text: string): boolean {
-  return /\b(have|has|had|having|previously|already|past|earlier|experienced?|expertise|track record|portfolio|years?|proven|delivered|we built|we developed|we implemented|our clients?|worked (on|with))\b/i.test(text);
+  return /\b(have|has|had|having|previously|already|past|earlier|experienced?|expertise|track record|portfolio|years?|proven|was|were|launched|used by|delivered|we built|we developed|we implemented|our clients?|worked (on|with))\b/i.test(text);
 }
 
 /** True when an answer is mostly the example idea copied back. */

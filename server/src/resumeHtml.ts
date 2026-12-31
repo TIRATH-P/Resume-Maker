@@ -7,6 +7,8 @@ export const projectName = (p: { name: string; kind: string }) => (p.kind === 'd
 /** Fixed text, so neither AI nor a BDE can remove it. */
 export const PROPOSAL_TITLE = 'Proposed approach for your project';
 export const PROPOSAL_NOTE = 'This section describes how we would approach these requirements. It is not past project experience.';
+export const SAMPLE_TITLE = 'Sample projects for your requirements';
+export const SAMPLE_NOTE = 'These are ideas for what we could build for you. They are not past projects or work experience.';
 export const SITE = 'www.manektech.com';
 export const EMAIL = 'info@manektech.com';
 
@@ -21,10 +23,14 @@ export function resumeHtml(r: ResumeContent, forScreen: boolean): string {
   const table = (rows: string[][]) => rows.map((cells) => `<tr>${cells.map((c, i) => `<td>${i === 0 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join('')}</tr>`).join('');
   const certs = r.certifications.map((c) => `<li>${c.url ? `<a href="${esc(c.url)}">${esc(c.name)}</a>` : esc(c.name)}</li>`).join('');
   const projects = r.projects
-    .map((p) => `<li><b>Project Name:</b> ${esc(projectName(p))}<br><b>Role:</b> ${esc(p.role)}<br><b>Description:</b> ${esc(p.description)}
+    .map((p) => `<li><b>Project Name:</b> ${esc(projectName(p))}<br><b>Role:</b> ${esc(p.role)}${p.description && `<br><b>Description:</b> ${esc(p.description)}`}
       ${p.responsibilities.length ? `<div class="label"><b>Responsibilities:</b></div>${list(p.responsibilities)}` : '<br>'}<b>Technologies:</b> ${esc(p.technologies.join(', '))}</li>`)
     .join('');
   const proposals = r.proposals.map((p) => `<p class="proposal"><b>${esc(p.requirement)}:</b> ${esc(p.text)}</p>`).join('');
+  const samples = r.samples
+    .map((s) => `<li><b>Sample project:</b> ${esc(s.name)}<br><b>What it would do:</b> ${esc(s.description)}
+      ${s.features.length ? `<div class="label"><b>What we would build:</b></div>${list(s.features)}` : '<br>'}${s.technologies.length ? `<b>Suggested technologies:</b> ${esc(s.technologies.join(', '))}` : ''}</li>`)
+    .join('');
   const facts = [['Experience', r.experience], ['Education', r.education]].filter(([, v]) => v).map(([k, v]) => `<p><b>${k}</b>: ${esc(v!)}</p>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(r.name)}</title><style>
 *{box-sizing:border-box}body{margin:0;background:#fff;color:#000;font:15px/1.5 ${FONT};overflow-wrap:break-word}
@@ -43,5 +49,6 @@ ${section('Technical Skills', r.skills.length ? `<table class="skills">${table(r
 ${section('AI Tools Experience', r.aiTools.length ? `<table class="tools"><thead><tr><th>AI Tool</th><th>How It's Used</th><th>Proficiency</th></tr></thead>${table(r.aiTools.map((t) => [t.name, t.usage, t.level]))}</table>` : '')}
 ${section('Projects', projects && `<ol class="projects">${projects}</ol>`)}
 ${section(PROPOSAL_TITLE, proposals && `<p class="label"><i>${PROPOSAL_NOTE}</i></p>${proposals}`)}
+${section(SAMPLE_TITLE, samples && `<p class="label"><i>${SAMPLE_NOTE}</i></p><ol class="projects">${samples}</ol>`)}
 </main>${forScreen ? `<div class="end"><span>${SITE}</span><span>${EMAIL}</span></div>` : ''}</body></html>`;
 }

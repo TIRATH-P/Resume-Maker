@@ -23,7 +23,7 @@ export function ProjectForm({ developerId, project, onSaved, onCancel }: {
   });
   return (
     <form className="form panel" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <h3>{project ? `Edit ${project.name}` : 'Add a project'}</h3>
+      <h2>{project ? `Edit ${project.name}` : 'Add a project'}</h2>
       {project?.status === 'confirmed' && <p>Saving a change removes the confirmation. The developer will need to confirm it again.</p>}
       <div className="pair">
         <Field label="Project name"><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
@@ -32,7 +32,7 @@ export function ProjectForm({ developerId, project, onSaved, onCancel }: {
       <Field label="Type"><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ProjectInput['kind'] })}>
         <option value="client">Client project</option><option value="demo">Demo project</option>
       </select></Field>
-      <Field label="Description"><textarea required rows={6} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+      <Field label="Description" hint="Can be empty if you list responsibilities"><textarea rows={6} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
       <Field label="Responsibilities" hint="One per line"><textarea rows={8} value={f.responsibilities} onChange={(e) => setF({ ...f, responsibilities: e.target.value })} /></Field>
       <Field label="Technologies" hint="Separated by commas"><textarea required rows={3} value={f.technologies} onChange={(e) => setF({ ...f, technologies: e.target.value })} /></Field>
       <ErrorNote error={save.error} />

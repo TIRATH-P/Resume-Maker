@@ -7,8 +7,8 @@ Turns a client's job description into a tailored developer resume.
 3. JD upload, requirements read by AI, and developers ranked by confirmed projects
 4. AI wording for each client, checked against the library
 5. For requirements no project shows: questions to the developer with a project idea, write-ups of their answers, and proposed approaches
-
-Not built yet: importing a resume PDF (stage 6).
+6. Knowledge base: BDEs and admins upload developer resumes, AI sorts each into a profile, and a switch says who is on the bench
+7. Two or three AI sample projects for each job description, labelled as ideas and not past work
 
 ## Documents
 
@@ -22,9 +22,9 @@ Not built yet: importing a resume PDF (stage 6).
 
 ## AI
 
-Add `GEMINI_API_KEY` to `.env` and restart. The app tries `gemini-helium` for up to 40 seconds, then `gemini-3.5-flash-lite`. After a failure it goes straight to the second model for five minutes. Without a key, everything can be done by hand except AI wording.
+Add `GEMINI_API_KEY` to `.env` and restart. The app tries `gemini-helium` for up to 40 seconds, then `gemini-3.5-flash-lite`. After a failure it goes straight to the second model for five minutes. Reading a resume uses the second, faster model first. Without a key, everything can be done by hand except AI wording.
 
-**This is a demo setup.** Google may use free-tier text to improve its products, so do not use real client JDs or real developer details with it. For real ones, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY` (written, but not yet tried with a real key), or use a paid Gemini plan. The warnings on the request and resume pages are fixed text, so change them too.
+**This is a demo setup.** Google may use free-tier text to improve its products, so do not use real client JDs with it. ManekTech has agreed to send real developer resumes. For real JDs, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY` (written, but not yet tried with a real key), or use a paid Gemini plan. The warnings on the request and resume pages are fixed text, so change them too.
 
 PDF export uses Microsoft Edge or Google Chrome from the computer it runs on. Set `PDF_BROWSER_PATH` to use another Chromium.
 

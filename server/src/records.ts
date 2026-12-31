@@ -12,6 +12,7 @@ export const toDeveloper = (d: DevDoc): Developer => ({
   certifications: d.certifications.map((c) => ({ name: c.name, url: c.url })),
   skills: d.skills.map((s) => ({ group: s.group, items: s.items })),
   aiTools: d.aiTools.map((a) => ({ name: a.name, usage: a.usage, level: a.level })),
+  availability: d.availability ?? null,
   revision: d.revision,
 });
 

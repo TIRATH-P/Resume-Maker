@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Availability } from './library.ts';
+import { JD_LIMIT } from './requests.ts';
 
 export const ROLES = ['admin', 'bde', 'developer'] as const;
 export type Role = (typeof ROLES)[number];
@@ -49,12 +51,23 @@ export type DeveloperInput = z.infer<typeof developerInput>;
 export const projectInput = z.object({
   name: required(200, 'Project name'),
   role: required(150, 'Role'),
-  description: required(5000, 'Description'),
+  /** Some resumes only list what the developer did. */
+  description: text(5000),
   responsibilities: lines(1000),
   technologies: lines(200).min(1, 'Add at least one technology'),
   kind: z.enum(['client', 'demo']),
-});
+}).refine((p) => p.description !== '' || p.responsibilities.length > 0, { message: 'Add a description or at least one responsibility', path: ['description'] });
 export type ProjectInput = z.infer<typeof projectInput>;
+
+export const readProfileInput = z.object({ text: text(JD_LIMIT).min(20, "Add the developer's details first") });
+/** What the admin saves after checking what was read from a developer's document. */
+export const importInput = z.object({
+  fileName: required(200, 'File name'),
+  text: readProfileInput.shape.text,
+  profile: developerInput,
+  projects: z.array(projectInput).max(60),
+});
+export type ImportInput = z.infer<typeof importInput>;
 
 export const PROJECT_STATUSES = ['draft', 'needs_check', 'confirmed'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -70,6 +83,8 @@ export interface User {
 }
 export interface Developer extends DeveloperInput {
   id: string;
+  /** Null until an admin sets it. Never printed on a resume. */
+  availability: Availability | null;
   revision: number;
 }
 export interface Project extends ProjectInput {
@@ -84,6 +99,7 @@ export interface DeveloperSummary {
   name: string;
   title: string;
   experience: string;
+  availability: Availability | null;
   projectCount: number;
   confirmedCount: number;
 }
@@ -158,6 +174,7 @@ export function findIssues(developer: Pick<DeveloperInput, 'skills'>, projects: 
   return issues;
 }
 
+export * from './library.ts';
 export * from './requests.ts';
 export * from './matching.ts';
 export * from './tailoring.ts';

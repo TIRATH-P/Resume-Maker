@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { exportInput, newResumeInput, questionInput, rankProjects, requirementRef, resumeInput, revisionInput, wordingInUse } from '@resume/shared';
-import type { Developer, ExportInfo, Project, Resume, ResumeContent, Tailored } from '@resume/shared';
+import { exportInput, findEvidence, newResumeInput, questionInput, rankProjects, requirementRef, resumeInput, revisionInput, wordingInUse } from '@resume/shared';
+import type { Developer, ExportInfo, Project, Resume, ResumeContent, SampleProject, Tailored } from '@resume/shared';
 import type { RunAi } from './ai.ts';
-import { checkTailoring, proposalTask, questionTask, tailorTask } from './aiTasks.ts';
+import { checkTailoring, cleanSamples, proposalTask, questionTask, samplesTask, tailorTask } from './aiTasks.ts';
 import { currentUser } from './auth.ts';
 import { claimsPastWork } from './claims.ts';
 import { toDocx } from './docx.ts';
@@ -21,6 +21,7 @@ const toResume = (r: ResumeDoc): Resume => ({
   // Resumes made before stages 4 and 5 have none of these.
   gaps: (r.gaps ?? []).map((g) => (g.choice === 'propose' ? { requirement: g.requirement, choice: g.choice, text: g.text ?? '' } : { requirement: g.requirement, choice: 'leave_out' })),
   aiWording: { synopsis: r.aiWording?.synopsis ?? false, projectIds: r.aiWording?.projectIds ?? [] },
+  samples: r.samples === null ? null : ((r.samples as SampleProject[] | undefined) ?? []),
   tailored: (r.tailored as Tailored | null | undefined) ?? null,
 });
 const toInfo = (e: { _id: unknown; fileName: string; createdAt: Date; createdByName: string }): ExportInfo => ({
@@ -38,13 +39,14 @@ function buildContent(resume: Resume, developer: Developer, projects: Project[])
     if (p?.status === 'confirmed') usable.push(p);
     else blocked.push(p?.name ?? 'A deleted project');
   }
-  const { id: _id, revision: _revision, ...profile } = developer;
+  const { id: _id, revision: _revision, availability: _availability, ...profile } = developer;
   const wording = wordingInUse(resume, developer, projects);
   const content: ResumeContent = {
     ...profile, title: resume.title,
     synopsis: wording.synopsis,
     projects: usable.map(wording.project).map(({ name, role, description, responsibilities, technologies, kind }) => ({ name, role, description, responsibilities, technologies, kind })),
     proposals: resume.gaps.flatMap((g) => (g.choice === 'propose' ? [{ requirement: g.requirement, text: g.text }] : [])),
+    samples: (resume.samples ?? []).filter((s) => s.onResume).map(({ name, description, features, technologies }) => ({ name, description, features, technologies })),
   };
   return { content, blocked };
 }
@@ -78,7 +80,7 @@ export function resumeRoutes(runAi: RunAi): Router {
     if (input.requestId && !request) throw new HttpError(404, 'Not found');
     const confirmed = (await projectsOf(input.developerId)).filter((p) => p.status === 'confirmed');
     const ordered = request ? rankProjects(confirmed, toRequest(request).requirements) : confirmed;
-    const made = await ResumeModel.create({ ...input, title: developer.title, synopsis: developer.synopsis, projectIds: ordered.map((p) => p.id), createdBy: currentUser(res).id });
+    const made = await ResumeModel.create({ ...input, title: developer.title, synopsis: developer.synopsis, projectIds: ordered.map((p) => p.id), samples: request ? null : [], createdBy: currentUser(res).id });
     res.status(201).json(toResume((await findResume(String(made._id)))!));
   });
 
@@ -97,6 +99,7 @@ export function resumeRoutes(runAi: RunAi): Router {
     const confirmed = new Set(projects.filter((p) => p.status === 'confirmed').map((p) => p.id));
     if (input.projectIds.some((id) => !confirmed.has(id))) throw new HttpError(400, 'Only confirmed projects of this developer can go on the resume');
     if (input.synopsis.some((s) => !developer.synopsis.includes(s))) throw new HttpError(400, 'Synopsis points must come from the developer profile');
+    if (input.samples?.some((s) => claimsPastWork([s.name, s.description, ...s.features].join('. ')))) throw new HttpError(400, 'A sample project must not mention past work or experience. Describe what it would do.');
     const before = new Map(resume.gaps.map((g) => [g.requirement, g.choice === 'propose' ? g.text : null]));
     for (const g of input.gaps ?? []) {
       if (g.choice !== 'propose' || before.get(g.requirement) === g.text) continue;
@@ -122,6 +125,20 @@ export function resumeRoutes(runAi: RunAi): Router {
     const tailored = checkTailoring(raw, developer, synopsis, chosen, [...(await knownTerms()), ...requirements.flatMap((r) => [r.text, ...r.anyOf])]);
     const aiWording = { synopsis: tailored.synopsis !== null, projectIds: tailored.projects.map((p) => p.id) };
     const updated = await ResumeModel.findOneAndUpdate({ _id: resume.id, revision }, { $set: { tailored, aiWording }, $inc: { revision: 1 } }, { returnDocument: 'after' }).lean();
+    if (!updated) throw new HttpError(409, STALE);
+    res.json(toResume(updated));
+  });
+
+  router.post('/resumes/:id/samples', async (req, res) => {
+    const { revision } = revisionInput.parse(req.body);
+    const { resume, developer, projects } = await load(req.params.id);
+    if (resume.revision !== revision) throw new HttpError(409, STALE);
+    const { jdText, role, requirements } = await requestOf(resume);
+    const notShown = requirements.filter((r) => findEvidence(r, developer, projects).level !== 'confirmed').map((r) => r.text);
+    const raw = await runAi(samplesTask(jdText, role, requirements, notShown, developer.skills.flatMap((s) => s.items).slice(0, 80)), currentUser(res).id);
+    const samples = cleanSamples(raw, requirements);
+    if (samples.length < 2) throw new HttpError(502, 'AI wrote sample projects that read like past work, so they were not used. Try again.');
+    const updated = await ResumeModel.findOneAndUpdate({ _id: resume.id, revision }, { $set: { samples }, $inc: { revision: 1 } }, { returnDocument: 'after' }).lean();
     if (!updated) throw new HttpError(409, STALE);
     res.json(toResume(updated));
   });

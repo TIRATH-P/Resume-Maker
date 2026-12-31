@@ -53,6 +53,17 @@ describe('building a resume', () => {
     expect((await bde.get(`/api/resumes/${resume.id}/preview`)).body.html).not.toMatch(/UrbanCart/);
     expect(await ExportModel.countDocuments()).toBe(0);
   });
+  it('marks a request once a file has been made for it', async () => {
+    const bde = await signIn(app, 'bde');
+    const dev = await addTirath();
+    const body = { client: 'Sample', dueDate: '', role: '', minYears: null, jdText: 'A made-up job description', requirements: [{ id: 'a', text: 'AWS', priority: 'must', anyOf: ['AWS'], quote: '' }] };
+    const requestId = (await bde.post('/api/requests').send(body).expect(201)).body.id;
+    const made = async () => (await bde.get('/api/requests')).body[0].resumeMade;
+    const resume = (await bde.post('/api/resumes').send({ developerId: dev.id, requestId })).body;
+    expect(await made()).toBe(false);
+    await bde.post(`/api/resumes/${resume.id}/export`).send({ format: 'docx', revision: 0 }).expect(201);
+    expect(await made()).toBe(true);
+  });
   it('is closed to developers', async () => {
     const dev = await addTirath();
     await (await signIn(app, 'developer', dev.id)).post('/api/resumes').send({ developerId: dev.id, requestId: null }).expect(403);
@@ -78,7 +89,7 @@ describe('files', () => {
     expect((await get()).equals(file)).toBe(true);
   });
   it('escapes library text and labels demo projects', () => {
-    const html = resumeHtml({ ...tirath, name: '<img src=x>', projects: [{ ...tirathProjects[0]!, name: 'Bot', kind: 'demo' }], proposals: [] }, true);
+    const html = resumeHtml({ ...tirath, name: '<img src=x>', projects: [{ ...tirathProjects[0]!, name: 'Bot', kind: 'demo' }], proposals: [], samples: [] }, true);
     expect(html).not.toContain('<img');
     expect(html).toContain('Bot (Demo project)');
   });

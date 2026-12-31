@@ -16,7 +16,7 @@ export function Questions({ developer, projects, onAnswered }: { developer: Deve
     <section>
       <h2>Questions for you</h2>
       {written.map((p) => <p className="notice" key={p.id}>{p.name} was written from your answer. Read it under Projects, correct anything that is wrong, then confirm it.</p>)}
-      {open.map((q) => <Item key={q.id} q={q} title={developer.title} onAnswered={onAnswered} />)}
+      {open.length > 0 && <div className="panel list">{open.map((q) => <Item key={q.id} q={q} title={developer.title} onAnswered={onAnswered} />)}</div>}
     </section>
   );
 }
@@ -31,7 +31,7 @@ function Item({ q, title, onAnswered }: { q: Question; title: string; onAnswered
     onSuccess: async () => { setWriting(false); await client.invalidateQueries({ queryKey: ['questions'] }); onAnswered(); },
   });
   return (
-    <div className="question" role="group" aria-label={q.requirement}>
+    <div className="stack" style={{ gap: 10 }} role="group" aria-label={q.requirement}>
       <strong>{q.requirement}</strong>
       <p>{q.text} <span className="quote">Asked by {q.askedBy}.</span></p>
       {q.idea && <p className="idea"><b>You could have a project like this:</b> {q.idea}</p>}
@@ -42,7 +42,7 @@ function Item({ q, title, onAnswered }: { q: Question; title: string; onAnswered
         {!planned && <button disabled={answer.isPending} onClick={() => answer.mutate({ reply: 'will_build' })}>I'll build it</button>}
         <button disabled={answer.isPending} onClick={() => answer.mutate({ reply: 'no' })}>{planned ? "I won't build it" : "No, I haven't"}</button>
       </div>}
-      {writing && <form className="form panel" onSubmit={(e) => { e.preventDefault(); answer.mutate({ reply: 'did_it', ...f, technologies: toItems(f.technologies) }); }}>
+      {writing && <form className="form panel inset" onSubmit={(e) => { e.preventDefault(); answer.mutate({ reply: 'did_it', ...f, technologies: toItems(f.technologies) }); }}>
         <p>Describe your own project, not the example. You check the write-up before anyone can use it.</p>
         <div className="pair">
           <Field label="Project name"><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>

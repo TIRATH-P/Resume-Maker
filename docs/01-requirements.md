@@ -1,6 +1,6 @@
 # Requirements
 
-Status: built for the demo, except importing a resume PDF (FR5). How to use it is in [05-user-guide.md](05-user-guide.md). Remaining questions are in [04-open-questions.md](04-open-questions.md).
+Status: built for the demo. How to use it is in [05-user-guide.md](05-user-guide.md). Remaining questions are in [04-open-questions.md](04-open-questions.md).
 
 ## Problem
 
@@ -12,9 +12,9 @@ The app turns a JD into a tailored resume in the ManekTech format, drawn from a 
 
 | Role | What they do |
 |---|---|
-| BDE | Uploads the client's JD, picks a developer, asks about gaps, builds and downloads resumes |
+| BDE | Uploads the client's JD and developer resumes, picks a developer, asks about gaps, builds and downloads resumes |
 | Developer | Answers questions about their own work, and confirms every project before it can be used |
-| Admin | Everything a BDE does, plus adding accounts. The template and AI settings are changed in code and `.env` |
+| Admin | Everything a BDE does, plus adding accounts and marking who is on the bench. The template and AI settings are changed in code and `.env` |
 
 ## Main flow
 
@@ -22,8 +22,9 @@ The app turns a JD into a tailored resume in the ManekTech format, drawn from a 
 2. AI lists the requirements as must-have or nice-to-have. The BDE corrects the list.
 3. The app ranks developers by how many must-haves their confirmed projects show.
 4. The BDE picks a developer. The app selects and orders projects, and AI tunes the synopsis and wording.
-5. The BDE settles each requirement that has no project (see below).
-6. The BDE checks the preview and downloads PDF or DOCX. The app keeps a copy of what was sent.
+5. AI writes 2 or 3 sample projects from the JD, printed in their own labelled section.
+6. The BDE settles each requirement that has no project (see below).
+7. The BDE checks the preview and downloads PDF or DOCX. The app keeps a copy of what was sent.
 
 ## When no project matches the JD
 
@@ -49,6 +50,12 @@ The idea text itself never goes on a resume. Confirming needs the developer's ow
 
 The app also shows other developers who do cover the gap.
 
+### Sample projects
+
+For every new resume started from a JD, AI invents 2 or 3 sample projects that fit the client's needs. The BDE can edit them, switch them off or replace them.
+
+They print under "Sample projects for your requirements" with this sentence: "These are ideas for what we could build for you. They are not past projects or work experience." The title and sentence are in the template and cannot be edited in the app. Samples have no role or responsibilities, never count towards matching, and are not added to the developer's projects.
+
 ## Functional requirements
 
 ### JD intake
@@ -58,9 +65,11 @@ The app also shows other developers who do cover the gap.
 
 ### Library
 - FR4. Store developer name, title, experience, education, synopsis, certifications, skills, AI tools and projects: the sections in the sample resume.
-- FR5. Import an existing resume PDF into those fields. A person confirms before saving.
+- FR5. A BDE or admin uploads one or more developer resumes as PDF or DOCX, or pastes text. AI sorts it into those fields, facts that are not in the document are dropped, and a person checks it before saving. One document covers one developer, and more can be added later.
 - FR6. Every project has a status: draft, needs check, or confirmed. Only the developer can confirm, and only confirmed projects can go on a resume.
 - FR7. Point out inconsistencies, such as a technology used in a project but missing from the skills list.
+
+- FR18. An admin marks each developer as on the bench or on a project. BDEs see this in the knowledge base and in matches, and can show only developers on the bench. It does not change the ranking and is never printed.
 
 ### Matching
 - FR8. Show which confirmed projects support each requirement for each developer.
@@ -73,6 +82,8 @@ The app also shows other developers who do cover the gap.
 - FR13. Check AI wording against the source records. Wording with an unsupported tool, name, number or seniority claim is not used, and the BDE can see what was dropped and why.
 - FR14. Tailoring changes the resume only, never the library record.
 - FR15. Offer the four options above, with asking the developer first, for each gap.
+
+- FR19. Write 2 or 3 labelled sample projects from the JD.
 
 ### Output and history
 - FR16. Export PDF and DOCX in the ManekTech template: navy header with logo, ruled section headings, footer links.
@@ -88,7 +99,7 @@ The app also shows other developers who do cover the gap.
 
 ## First release
 
-In: FR1 to FR17 for one company template, in English.
+In: FR1 to FR19 for one company template, in English.
 
 Out: emailing clients from the app, CRM integration, several templates, client-facing login.
 
@@ -97,5 +108,6 @@ Out: emailing clients from the app, CRM integration, several templates, client-f
 - The sample resume imports with all 8 projects and no lost sections.
 - With the sample JD, MCP and HIPAA appear as gaps for Tirath, with MCP shown as "listed as a skill only".
 - A draft project cannot reach an exported file, including through a direct API call.
+- An exported file with sample projects always carries the sentence saying they are not past projects.
 - An exported file with a proposal always carries the "not past project experience" sentence.
 - The exported PDF matches the sample template closely enough for a BDE to approve it.

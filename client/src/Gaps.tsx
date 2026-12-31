@@ -16,7 +16,7 @@ export function Gaps({ detail, gaps, busy, save }: { detail: Detail; gaps: Gap[]
   const matches = useQuery({ queryKey: ['matches', request!.id], queryFn: () => api<Match[]>(`/requests/${request!.id}/matches`), enabled: gaps.length > 0 });
   // A saved choice can outlive its gap, for example once the developer confirms a project.
   const old = resume.gaps.filter((g) => g.choice === 'propose' && !gaps.some(({ r }) => r.text === g.requirement));
-  if (!gaps.length && !old.length) return <section><h2>Requirements</h2><p>Every requirement is shown by a confirmed project.</p></section>;
+  if (!gaps.length && !old.length) return <section><h2>Nothing is missing</h2><p>Every requirement is shown by a confirmed project.</p></section>;
   const alsoShownBy = (r: Requirement) => {
     const i = request!.requirements.findIndex((x) => x.id === r.id);
     return (matches.data ?? []).filter((m) => m.developer.id !== developer.id && m.evidence[i]?.level === 'confirmed').map((m) => m.developer);
@@ -24,9 +24,12 @@ export function Gaps({ detail, gaps, busy, save }: { detail: Detail; gaps: Gap[]
   return (
     <section>
       <h2>Not shown by a confirmed project</h2>
+      <p>Ask {developer.name} first. If the answer is no, propose how you would approach it, or leave it out.</p>
+      <div className="panel list">
       {gaps.map(({ r, e }) => <GapRow key={r.id} r={r} e={e} detail={detail} busy={busy} save={save} others={alsoShownBy(r)} />)}
-      {old.map((g) => <div className="gap" key={g.requirement}><strong>{g.requirement}</strong><p>A confirmed project shows this now, but the resume still has a proposed approach for it.</p>
+      {old.map((g) => <div className="stack" style={{ gap: 10 }} key={g.requirement}><strong>{g.requirement}</strong><p>A confirmed project shows this now, but the resume still has a proposed approach for it.</p>
         <div className="actions"><button disabled={busy} onClick={() => save(resume.gaps.filter((x) => x !== g))}>Remove the proposal</button></div></div>)}
+      </div>
     </section>
   );
 }
@@ -38,8 +41,8 @@ function GapRow({ r, e, detail, busy, save, others }: Gap & { detail: Detail; bu
   const choice = resume.gaps.find((g) => g.requirement === r.text);
   const choose = (next: GapChoice | null) => save([...resume.gaps.filter((g) => g.requirement !== r.text), ...(next ? [next] : [])]);
   return (
-    <div className="gap" role="group" aria-label={r.text}>
-      <div><strong>{r.text}</strong>{r.priority === 'nice' && ' (nice to have)'}<small>{explain(e)}</small></div>
+    <div className="stack" style={{ gap: 10 }} role="group" aria-label={r.text}>
+      <div className="name"><strong>{r.text}{r.priority === 'nice' && ' (nice to have)'}</strong><span>{explain(e)}</span></div>
       {question && <p>{status(question, detail)}</p>}
       {others.length > 0 && <p>Also shown by {others.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/developers/${d.id}`}>{d.name}</Link></span>)}.</p>}
       {choice?.choice === 'leave_out' && <p>Left out of the resume.</p>}
@@ -60,7 +63,7 @@ function GapRow({ r, e, detail, busy, save, others }: Gap & { detail: Detail; bu
 function status(q: Question, { developer, projects }: Detail): string {
   if (q.reply === 'no') return `${developer.name} has not worked with this.`;
   if (q.reply === 'will_build') return `${developer.name} plans to build a demo project for this.`;
-  if (q.reply === null) return `Asked on ${new Date(q.createdAt).toLocaleDateString()}. Waiting for ${developer.name} to answer.`;
+  if (q.reply === null) return `Asked on ${new Date(q.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Waiting for ${developer.name} to answer.`;
   const project = projects.find((p) => p.id === q.projectId);
   if (!project) return `${developer.name} answered, but the project has been deleted.`;
   return project.status === 'confirmed' ? `${project.name} is confirmed, but does not mention this requirement.` : `${developer.name} added ${project.name}. It can be used once they confirm it.`;
@@ -80,7 +83,7 @@ function Ask({ resumeId, requirement, name, close }: { resumeId: string; require
   });
   const busy = draft.isPending || send.isPending;
   return (
-    <form className="form panel" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
+    <form className="form panel inset" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
       <Field label={`Question for ${name}`}><textarea required rows={3} value={text} onChange={(e) => setText(e.target.value)} /></Field>
       <Field label="Project idea (optional)" hint={`${name} sees this as an example. It never goes on a resume.`}><textarea rows={4} value={idea} onChange={(e) => setIdea(e.target.value)} /></Field>
       <ErrorNote error={send.error ?? draft.error} />
@@ -100,7 +103,7 @@ function Propose({ resumeId, requirement, start, save, close }: { resumeId: stri
   const keep = useMutation({ mutationFn: () => save(text), onSuccess: close });
   const busy = draft.isPending || keep.isPending;
   return (
-    <form className="form panel" onSubmit={(e) => { e.preventDefault(); keep.mutate(); }}>
+    <form className="form panel inset" onSubmit={(e) => { e.preventDefault(); keep.mutate(); }}>
       <Field label="How you would approach it" hint="Printed in its own section, which says it is not past project experience."><textarea required rows={7} value={text} onChange={(e) => setText(e.target.value)} /></Field>
       <ErrorNote error={keep.error ?? draft.error} />
       <div className="actions"><button className="primary" disabled={busy}>Put on the resume</button>

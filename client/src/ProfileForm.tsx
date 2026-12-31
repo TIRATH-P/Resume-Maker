@@ -31,10 +31,10 @@ export function ProfileForm<T>({ initial, save, onSaved, onCancel }: {
     <Field label={label}><input required={required} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} /></Field>
   );
   return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>
+    <form className="form panel" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>
       <div className="pair">{input('name', 'Name', true)}{input('title', 'Title', true)}</div>
       <div className="pair">{input('experience', 'Experience')}{input('education', 'Education')}</div>
-      <Field label="Synopsis" hint="One point per line"><textarea rows={10} value={f.synopsis} onChange={(e) => setF({ ...f, synopsis: e.target.value })} /></Field>
+      <Field label="Summary" hint="One point per line"><textarea rows={10} value={f.synopsis} onChange={(e) => setF({ ...f, synopsis: e.target.value })} /></Field>
       <Rows title="Skills" add="Add skill group" rows={skills} set={setSkills} make={row} a="Group" b="Skills, separated by commas" long />
       <Rows title="Certifications" add="Add certificate" rows={certs} set={setCerts} make={row} a="Certificate" b="Link" />
       <Rows title="AI tools" add="Add AI tool" rows={tools} set={setTools} make={row} a="Tool" b="How it is used" c="Proficiency" long />

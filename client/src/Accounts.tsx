@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { DeveloperSummary, Role, User } from '@resume/shared';
 import { api } from './api.ts';
-import { ErrorNote, Field } from './ui.tsx';
+import { ROLE } from './Shell.tsx';
+import { ErrorNote, Field, Page } from './ui.tsx';
 
-const ROLE: Record<Role, string> = { admin: 'Admin', bde: 'BDE', developer: 'Developer' };
 const blank = { name: '', email: '', password: '', role: 'bde' as Role, developerId: '' };
 
 export function Accounts() {
@@ -20,10 +20,9 @@ export function Accounts() {
     },
   });
   return (
-    <main className="page">
-      <h1>Accounts</h1>
+    <Page title="Accounts" about="Who can sign in">
       <ErrorNote error={users.error} />
-      <ul className="rows">{users.data?.map((u) => <li key={u.id}><div><strong>{u.name}</strong><span>{u.email}</span></div><span>{ROLE[u.role]}</span></li>)}</ul>
+      <ul className="list panel">{users.data?.map((u) => <li className="line" key={u.id}><div className="name"><strong>{u.name}</strong><span>{u.email}</span></div><span>{ROLE[u.role]}</span></li>)}</ul>
       <form className="form panel" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <h2>Add an account</h2>
         <div className="pair">
@@ -40,6 +39,6 @@ export function Accounts() {
         <ErrorNote error={add.error} />
         <div className="actions"><button className="primary" disabled={add.isPending}>Add account</button></div>
       </form>
-    </main>
+    </Page>
   );
 }

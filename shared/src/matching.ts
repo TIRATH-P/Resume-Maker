@@ -64,7 +64,7 @@ export function matchDeveloper(developer: Developer, projects: Project[], requir
   const covered = (priority: Requirement['priority']) => requirements.filter((r, i) => r.priority === priority && evidence[i]!.level === 'confirmed').length;
   return {
     developer: {
-      id: developer.id, name: developer.name, title: developer.title, experience: developer.experience,
+      id: developer.id, name: developer.name, title: developer.title, experience: developer.experience, availability: developer.availability,
       projectCount: projects.length, confirmedCount: projects.filter((p) => p.status === 'confirmed').length,
     },
     evidence,

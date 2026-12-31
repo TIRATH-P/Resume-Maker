@@ -5,14 +5,16 @@
 - Gaps: ask the developer first. AI may also suggest a project idea to the developer. See [01-requirements.md](01-requirements.md#when-no-project-matches-the-jd).
 - The developer confirms that a project is real. There is no separate reviewer.
 - The BDE uploads the client's JD.
-- The demo uses Gemini's free tier with made-up JDs only (30 December 2026).
+- The demo uses Gemini's free tier. Real developer resumes may be sent to it (30 December 2026). Client JDs are still made-up only.
 
 - An AI project idea is only ever an example for the developer. It never goes on a resume.
+- AI writes 2 or 3 sample projects for each JD. They are labelled as ideas, not past work (30 December 2026).
+- BDEs and admins upload developer resumes. Only an admin sets bench or project status (assumed, please confirm).
 - A BDE can propose an approach only after the developer has been asked.
 
 ## Needed before real use
 
-1. **AI provider.** May client JD text and developers' project text be sent to an outside AI provider, and is there an existing account? *Needed before any real client JD or real developer text is used.*
+1. **AI provider.** May real client JDs be sent to an outside AI provider, and is there an existing paid account? *Needed before any real client JD is used.*
 
 ## Can wait
 

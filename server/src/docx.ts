@@ -1,7 +1,7 @@
 import { AlignmentType, BorderStyle, Document, ExternalHyperlink, Footer, Header, LevelFormat, Packer, Paragraph, ShadingType, TabStopType, Table, TableCell, TableRow, TextRun, WidthType } from 'docx';
 import type { ParagraphChild } from 'docx';
 import type { ResumeContent } from '@resume/shared';
-import { EMAIL, PROPOSAL_NOTE, PROPOSAL_TITLE, SITE, projectName } from './resumeHtml.ts';
+import { EMAIL, PROPOSAL_NOTE, PROPOSAL_TITLE, SAMPLE_NOTE, SAMPLE_TITLE, SITE, projectName } from './resumeHtml.ts';
 
 // Word measures in twentieths of a point. The page is US Letter with 0.75 inch side margins.
 const WIDTH = 12240 - 2 * 1080;
@@ -43,13 +43,22 @@ export async function toDocx(r: ResumeContent): Promise<Buffer> {
   if (r.projects.length) body.push(heading('Projects'));
   for (const p of r.projects) {
     body.push(new Paragraph({ numbering: { reference: 'projects', level: 0 }, spacing: { before: 160 }, keepNext: true, children: [new TextRun({ text: 'Project Name: ', bold: true }), new TextRun(projectName(p))] }));
-    body.push(labelled('Role', p.role), labelled('Description', p.description));
+    body.push(labelled('Role', p.role), ...(p.description ? [labelled('Description', p.description)] : []));
     if (p.responsibilities.length) body.push(labelled('Responsibilities', ''), ...p.responsibilities.map((x) => bullet([new TextRun(x)], 1)));
     body.push(labelled('Technologies', p.technologies.join(', ')));
   }
   if (r.proposals.length) {
     body.push(heading(PROPOSAL_TITLE), new Paragraph({ keepNext: true, spacing: { after: 160 }, children: [new TextRun({ text: PROPOSAL_NOTE, italics: true })] }));
     for (const p of r.proposals) body.push(new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `${p.requirement}: `, bold: true }), new TextRun(p.text)] }));
+  }
+  if (r.samples.length) {
+    body.push(heading(SAMPLE_TITLE), new Paragraph({ keepNext: true, spacing: { after: 160 }, children: [new TextRun({ text: SAMPLE_NOTE, italics: true })] }));
+    for (const s of r.samples) {
+      body.push(new Paragraph({ numbering: { reference: 'projects', level: 0, instance: 1 }, spacing: { before: 160 }, keepNext: true, children: [new TextRun({ text: 'Sample project: ', bold: true }), new TextRun(s.name)] }));
+      body.push(labelled('What it would do', s.description));
+      if (s.features.length) body.push(labelled('What we would build', ''), ...s.features.map((x) => bullet([new TextRun(x)], 1)));
+      if (s.technologies.length) body.push(labelled('Suggested technologies', s.technologies.join(', ')));
+    }
   }
   const level = (n: number, left: number) => ({ level: n, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left, hanging: 280 } } } });
   const navy = { type: ShadingType.CLEAR, color: 'auto', fill: '283746' };
